@@ -181,11 +181,12 @@ def policy_from_args(args: argparse.Namespace, parser: argparse.ArgumentParser) 
 def collect_local_files(root: Path) -> list[str]:
     if (root / ".git").exists():
         proc = subprocess.run(
-            ["git", "-C", str(root), "-c", "core.quotepath=false", "ls-files", "-z"],
+            # tracked + untracked-but-not-ignored, so new manifests count before they are committed
+            ["git", "-C", str(root), "-c", "core.quotepath=false", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
             capture_output=True,
         )
         if proc.returncode == 0:
-            return [item for item in proc.stdout.decode("utf-8", "replace").split("\0") if item]
+            return sorted({item for item in proc.stdout.decode("utf-8", "replace").split("\0") if item})
     files: list[str] = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in IGNORED_DIRS and d != ".git"]
@@ -484,6 +485,10 @@ def cmd_install_workflow(args: argparse.Namespace) -> int:
         print("      contents:write and pull-requests:write on the target repositories).")
     else:
         print("Next: commit the workflow. It checks dependabot config changes on PRs and opens a weekly maintenance PR.")
+        print("      The weekly PR needs: Settings > Actions > General > Workflow permissions >")
+        print("      'Allow GitHub Actions to create and approve pull requests' (or:")
+        print("      gh api -X PUT repos/OWNER/REPO/actions/permissions/workflow \\")
+        print("        -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true)")
     return 0
 
 

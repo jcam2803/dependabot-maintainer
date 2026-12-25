@@ -263,6 +263,20 @@ def test_default_target_is_cwd(tmp_path, repo, monkeypatch, capsys):
     assert "MISSING_CONFIG" in capsys.readouterr().out
 
 
+def test_git_repo_includes_untracked_but_not_ignored_files(tmp_path, repo, capsys):
+    import subprocess
+
+    write(repo, {"package.json": "{}", ".gitignore": "ignored/\n"})
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "package.json", ".gitignore"], check=True)
+    # untracked (not yet committed) workflow must be detected; ignored manifest must not
+    write(repo, {".github/workflows/ci.yml": "on: push\n", "ignored/requirements.txt": "flask\n"})
+    main(["check", str(tmp_path), "--format", "json"])
+    payload = json.loads(capsys.readouterr().out)
+    missing = {f["ecosystem"] for f in payload["results"][0]["findings"] if f["code"] == "MISSING_ECOSYSTEM"}
+    assert missing == {"npm", "github-actions"}
+
+
 def test_rules_command(capsys):
     assert main(["rules"]) == 0
     out = capsys.readouterr().out

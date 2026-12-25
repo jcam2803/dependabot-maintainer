@@ -117,6 +117,9 @@ dbm install-workflow . --mode org --org acme --source your-org/dependabot-mainta
 ```
 
 - `repo` mode runs `check` on PRs that touch `dependabot.yml` and `fix --repo $GITHUB_REPOSITORY --pr` on a weekly schedule using the built-in `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
+  - **Prerequisite:** enable *Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests"* (off by default), or run `gh api -X PUT repos/OWNER/REPO/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true`. Without it the weekly job fails with "GitHub Actions is not permitted to create or approve pull requests".
+  - PRs opened with `GITHUB_TOKEN` do not trigger other workflows (GitHub's recursion guard), so CI will not run on the maintenance PR automatically; close and reopen it, or use a PAT/App token, if you need CI on it.
+  - Not recommended for forks: Dependabot is disabled on forks unless you enable it per fork, and maintenance commits make the fork drift from upstream.
 - `org` mode runs `fix --org <ORG> --pr` weekly across every non-archived, non-fork repository. It needs a repository secret `DEPENDABOT_MAINTAINER_TOKEN` (fine-grained PAT with `contents: write` + `pull-requests: write` on the target repos, or a GitHub App installation token).
 
 Both templates install the tool from `git+https://github.com/<source>@main`; publish your copy there or point `--source` at your fork.
@@ -132,7 +135,7 @@ Both templates install the tool from `git+https://github.com/<source>@main`; pub
 ## Development
 
 ```bash
-.venv/Scripts/python -m pytest        # 108 tests: ecosystem detection, every rule, round-trip comments, CLI, gh/git PR flow, reporting
+.venv/Scripts/python -m pytest        # 109 tests: ecosystem detection, every rule, round-trip comments, CLI, gh/git PR flow, reporting
 ```
 
 Layout: `ecosystems.py` (manifest → ecosystem/directory), `optimizer.py` (rules + rewrite), `config.py` (YAML round-trip + schema vocabulary), `github.py` (gh CLI: list/scan/open PR), `cli.py`, `reporting.py` (text/JSON/Markdown), `templates/` (workflows).
