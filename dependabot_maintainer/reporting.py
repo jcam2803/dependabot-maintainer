@@ -42,6 +42,7 @@ RULES: dict[str, tuple[str, str]] = {
     "UNKNOWN_KEY": ("medium", "Unrecognised key (likely a typo; GitHub silently ignores it)."),
     "UNKNOWN_ECOSYSTEM": ("high", "`package-ecosystem` is not a supported Dependabot ecosystem."),
     "MISSING_ECOSYSTEM": ("high", "A manifest exists that no update entry monitors."),
+    "WIDENED_ECOSYSTEM": ("medium", "Existing ecosystem entry widened to `directories: ['/**']` so it covers newly found manifests without adding an overlapping entry."),
     "UNUSED_ECOSYSTEM": ("info", "Configured ecosystem has no manifest in the repository."),
     "UNUSED_DIRECTORY": ("info", "Configured directory has no manifest for that ecosystem."),
     "MISSING_DIRECTORY": ("high", "Entry has neither `directory` nor `directories`."),

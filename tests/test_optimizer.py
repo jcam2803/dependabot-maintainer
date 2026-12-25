@@ -583,6 +583,45 @@ def test_small_directory_set_lists_directories_with_preview():
     assert "/svc0" in finding.message
 
 
+def test_existing_ecosystem_is_widened_instead_of_adding_an_overlapping_entry():
+    text_in = """version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      custom:
+        update-types: [minor, patch]
+"""
+    files = ["package.json"] + [f"fixtures/p{i}/package.json" for i in range(6)]
+    result, text = run(text_in, files)
+    doc = load_config(text)
+    npm_entries = [e for e in doc["updates"] if e["package-ecosystem"] == "npm"]
+    assert len(npm_entries) == 1
+    assert npm_entries[0]["directories"] == ["/**"]
+    assert npm_entries[0]["groups"]["custom"]["group-by"] == "dependency-name"
+    assert "WIDENED_ECOSYSTEM" in codes(result)
+    assert "MISSING_ECOSYSTEM" not in codes(result)
+    assert_idempotent(text, files)
+
+
+def test_existing_ecosystem_small_gap_is_merged_not_overlapped():
+    text_in = """version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+"""
+    files = ["package.json", "web/package.json"]
+    result, text = run(text_in, files)
+    npm_entries = [e for e in load_config(text)["updates"] if e["package-ecosystem"] == "npm"]
+    assert len(npm_entries) == 1
+    assert npm_entries[0]["directories"] == ["/", "/web"]
+    assert_idempotent(text, files)
+
+
 def test_commit_prefix_with_builtin_scope_is_not_given_include_scope():
     text_in = """version: 2
 updates:

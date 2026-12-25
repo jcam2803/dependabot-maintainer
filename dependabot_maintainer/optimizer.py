@@ -330,7 +330,27 @@ def optimize(data: dict | None, manifests: dict[str, set[str]], policy: Policy) 
         if eco not in SUPPORTED_ECOSYSTEMS:
             continue
         dir_list = sorted(dirs)
-        auto_collapse = len(dir_list) >= AUTO_COLLAPSE_MIN_DIRS and eco not in ROOT_ONLY_ECOSYSTEMS
+        existing = [entry for entry in updates if str(entry.get("package-ecosystem")) == eco]
+        if eco not in ROOT_ONLY_ECOSYSTEMS and len(dir_list) >= AUTO_COLLAPSE_MIN_DIRS and len(existing) == 1:
+            # Widen the existing entry rather than adding a second entry with /**,
+            # which would overlap it and produce duplicate update PRs.
+            target = existing[0]
+            _assign_directories(target, ["/**"], force_list=True)
+            groups = target.get("groups")
+            if isinstance(groups, dict):
+                for spec in groups.values():
+                    if isinstance(spec, dict):
+                        spec.setdefault("group-by", "dependency-name")
+            ctx.fix(
+                "WIDENED_ECOSYSTEM",
+                "medium",
+                f"Widen the existing `{eco}` update entry to `directories: ['/**']` so it also covers "
+                f"{len(dir_list)} additional manifest directories.",
+                ecosystem=eco,
+                directory="/**",
+            )
+            continue
+        auto_collapse = len(dir_list) >= AUTO_COLLAPSE_MIN_DIRS and eco not in ROOT_ONLY_ECOSYSTEMS and not existing
         if auto_collapse:
             entry = _build_new_entry(eco, ["/**"], force_list=True)
             message = (
