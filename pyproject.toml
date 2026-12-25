@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dependabot-maintainer"
+version = "0.1.0"
+description = "Audit, optimize and maintain GitHub Dependabot configurations"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["ruamel.yaml>=0.18"]
+
+[project.scripts]
+dependabot-maintainer = "dependabot_maintainer.cli:main"
+dbm = "dependabot_maintainer.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["dependabot_maintainer*"]
+
+[tool.setuptools.package-data]
+dependabot_maintainer = ["templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,43 @@
+# Organization-wide Dependabot configuration maintenance.
+#
+# Requires a repository secret DEPENDABOT_MAINTAINER_TOKEN with:
+#   contents: write, pull-requests: write (and metadata: read)
+# on the target repositories. Use a fine-grained PAT scoped to the org (all
+# repositories) or a GitHub App installation token. The default GITHUB_TOKEN
+# only works for the repository that hosts this workflow.
+#
+# Installed from __SOURCE__. Replace with your fork if you host the tool elsewhere.
+name: Dependabot config maintenance (org)
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      org:
+        description: "Organization to scan"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-maintainer-org
+  cancel-in-progress: false
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "dependabot-maintainer @ git+https://github.com/__SOURCE__@main"
+      - name: Open or update optimization PRs
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_MAINTAINER_TOKEN }}
+        run: |
+          ORG="${{ inputs.org || '__ORG__' }}"
+          gh auth setup-git
+          dependabot-maintainer fix --org "$ORG" --pr --format markdown >> "$GITHUB_STEP_SUMMARY"

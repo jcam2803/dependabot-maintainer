@@ -1,0 +1,51 @@
+# Dependabot configuration maintenance (single repository).
+#
+# - On pull requests touching dependabot.yml: audit the config and fail on medium+ findings.
+# - Weekly / manual: regenerate the recommended config and open (or update) a maintenance PR.
+#
+# Installed from __SOURCE__. Replace with your fork if you host the tool elsewhere.
+name: Dependabot config maintenance
+
+on:
+  pull_request:
+    paths:
+      - ".github/dependabot.yml"
+      - ".github/dependabot.yaml"
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependabot-maintainer
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "dependabot-maintainer @ git+https://github.com/__SOURCE__@main"
+      - run: dependabot-maintainer check . --fail-on medium
+
+  maintain:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "dependabot-maintainer @ git+https://github.com/__SOURCE__@main"
+      - name: Open or update the optimization PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh auth setup-git
+          dependabot-maintainer fix --repo "$GITHUB_REPOSITORY" --pr
