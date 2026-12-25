@@ -277,6 +277,26 @@ def test_git_repo_includes_untracked_but_not_ignored_files(tmp_path, repo, capsy
     assert missing == {"npm", "github-actions"}
 
 
+def test_workflow_templates_use_same_action_versions_as_repo_workflow():
+    import re
+
+    root = Path(__file__).resolve().parents[1]
+    pattern = re.compile(r"uses:\s*([\w.-]+/[\w./-]+@v\d+)")
+    tracked_actions = ("actions/checkout", "actions/setup-python")
+
+    def pins(text: str) -> set[str]:
+        return {pin for pin in pattern.findall(text) if pin.split("@")[0] in tracked_actions}
+
+    repo_workflow = (root / ".github" / "workflows" / "dependabot-maintainer.yml").read_text(encoding="utf-8")
+    expected = pins(repo_workflow)
+    assert "actions/checkout@v7" in expected
+    for name in ("workflow-repo.yml", "workflow-org.yml"):
+        template = (root / "dependabot_maintainer" / "templates" / name).read_text(encoding="utf-8")
+        found = pins(template)
+        assert found, name
+        assert found <= expected, f"{name} pins stale action versions: {sorted(found - expected)}"
+
+
 def test_rules_command(capsys):
     assert main(["rules"]) == 0
     out = capsys.readouterr().out

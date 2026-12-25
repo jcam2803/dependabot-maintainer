@@ -135,7 +135,7 @@ Both templates install the tool from `git+https://github.com/<source>@main`; pub
 ## Development
 
 ```bash
-.venv/Scripts/python -m pytest        # 109 tests: ecosystem detection, every rule, round-trip comments, CLI, gh/git PR flow, reporting
+.venv/Scripts/python -m pytest        # 110 tests: ecosystem detection, every rule, round-trip comments, CLI, gh/git PR flow, reporting
 ```
 
 Layout: `ecosystems.py` (manifest → ecosystem/directory), `optimizer.py` (rules + rewrite), `config.py` (YAML round-trip + schema vocabulary), `github.py` (gh CLI: list/scan/open PR), `cli.py`, `reporting.py` (text/JSON/Markdown), `templates/` (workflows).
