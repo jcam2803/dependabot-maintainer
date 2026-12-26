@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Callable
 
+from ruamel.yaml.scalarstring import DoubleQuotedScalarString
+
 from . import config as cfg
 from .ecosystems import COOLDOWN_SEMVER_ECOSYSTEMS, ROOT_ONLY_ECOSYSTEMS, SUPPORTED_ECOSYSTEMS
 from .policy import (
@@ -21,6 +23,11 @@ GROUP_MINOR_PATCH = "minor-and-patch"
 GROUP_MAJOR = "major"
 IGNORE_MAJOR_TYPES = ("version-update:semver-major",)
 DIR_KEYS = ("directory", "directories")
+
+
+def _dq_star() -> DoubleQuotedScalarString:
+    """Double-quoted wildcard, matching Prettier's default YAML quote style."""
+    return DoubleQuotedScalarString("*")
 
 
 def _default_schedule(policy: Policy) -> cfg.CommentedMap:
@@ -49,14 +56,14 @@ def _default_groups(policy: Policy, *, group_by: bool) -> cfg.CommentedMap:
     groups = cfg.cmap()
     if policy.group_minor_patch:
         group = cfg.cmap()
-        group["patterns"] = cfg.cseq(["*"])
+        group["patterns"] = cfg.cseq([_dq_star()])
         group["update-types"] = cfg.cseq(["minor", "patch"])
         if group_by:
             group["group-by"] = "dependency-name"
         groups[GROUP_MINOR_PATCH] = group
     if policy.group_majors:
         group = cfg.cmap()
-        group["patterns"] = cfg.cseq(["*"])
+        group["patterns"] = cfg.cseq([_dq_star()])
         group["update-types"] = cfg.cseq(["major"])
         if group_by:
             group["group-by"] = "dependency-name"
@@ -554,7 +561,7 @@ def _normalize_entry(ctx: _Ctx, entry: cfg.CommentedMap, multi_group: str | None
         )
         in_multi_group = True
     if entry.get("multi-ecosystem-group") and "patterns" not in entry:
-        _put(entry, "patterns", cfg.cseq(["*"]))
+        _put(entry, "patterns", cfg.cseq([_dq_star()]))
         ctx.fix(
             "MISSING_MULTI_GROUP_PATTERNS",
             "high",
@@ -696,7 +703,7 @@ def _normalize_entry(ctx: _Ctx, entry: cfg.CommentedMap, multi_group: str | None
             )
         elif policy.force_group and not _group_covers(groups, ("minor", "patch")):
             group = cfg.cmap()
-            group["patterns"] = cfg.cseq(["*"])
+            group["patterns"] = cfg.cseq([_dq_star()])
             group["update-types"] = cfg.cseq(["minor", "patch"])
             if multiple_dirs:
                 group["group-by"] = "dependency-name"
@@ -709,7 +716,7 @@ def _normalize_entry(ctx: _Ctx, entry: cfg.CommentedMap, multi_group: str | None
             )
     if policy.group_majors and isinstance(entry.get("groups"), dict) and not _group_covers(entry["groups"], ("major",)):
         group = cfg.cmap()
-        group["patterns"] = cfg.cseq(["*"])
+        group["patterns"] = cfg.cseq([_dq_star()])
         group["update-types"] = cfg.cseq(["major"])
         if multiple_dirs:
             group["group-by"] = "dependency-name"
@@ -806,7 +813,7 @@ def _normalize_entry(ctx: _Ctx, entry: cfg.CommentedMap, multi_group: str | None
         ignore = entry.get("ignore")
         if ignore is None:
             rule = cfg.cmap()
-            rule["dependency-name"] = "*"
+            rule["dependency-name"] = _dq_star()
             rule["update-types"] = cfg.cseq(list(IGNORE_MAJOR_TYPES))
             _put(entry, "ignore", cfg.cseq([rule]))
             ctx.fix(
@@ -826,7 +833,7 @@ def _normalize_entry(ctx: _Ctx, entry: cfg.CommentedMap, multi_group: str | None
                     break
             if not covered:
                 rule = cfg.cmap()
-                rule["dependency-name"] = "*"
+                rule["dependency-name"] = _dq_star()
                 rule["update-types"] = cfg.cseq(list(IGNORE_MAJOR_TYPES))
                 ignore.append(rule)
                 ctx.fix("MISSING_IGNORE_MAJOR", "low", f"Ignore major version updates on `{eco}`.", ecosystem=eco)

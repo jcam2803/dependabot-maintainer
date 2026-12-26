@@ -622,6 +622,13 @@ updates:
     assert_idempotent(text, files)
 
 
+def test_generated_wildcards_use_double_quotes_for_prettier():
+    _, text = run(None, ["package.json"], ignore_majors=True, multi_ecosystem_group="all")
+    assert '- "*"' in text
+    assert "- '*'" not in text
+    assert 'dependency-name: "*"' in text
+
+
 def test_commit_prefix_with_builtin_scope_is_not_given_include_scope():
     text_in = """version: 2
 updates:
